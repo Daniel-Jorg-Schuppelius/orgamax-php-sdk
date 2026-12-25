@@ -8,6 +8,7 @@ Was Aufrufer bemerken. Einzelheiten und Belege stehen in [docs/NOTES.md](docs/NO
 ### Voraussetzungen
 
 - PHP 8.6 ist zugelassen.
+- `php-api-toolkit` ab 2.14.
 - Direkt genutzte Pakete und Erweiterungen (Guzzle, PSR, error-toolkit, ctype, json) sind
   deklariert.
 
