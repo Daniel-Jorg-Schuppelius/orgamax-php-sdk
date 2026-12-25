@@ -18,18 +18,25 @@ use DateTimeImmutable;
 use Orgamax\Entities\Common\{CustomerData, Positions};
 use Orgamax\Entities\Settings\PayCondition;
 use Orgamax\Enums\{PriceKind, SalesDocumentState};
+use Orgamax\Traits\{KeepsRawEnumValues, WritesSalesDocument};
 use Psr\Log\LoggerInterface;
 
 /**
  * Auftrag. Vereinigung der Listen- (OrderListData) und Detail-Felder
- * (OrderDataObject) der API; customerId ist beim Anlegen Pflicht.
+ * (OrderDataObject) sowie der Schreibfelder (OrderCreateData) der API;
+ * customerId ist beim Anlegen Pflicht.
  */
 class Order extends NamedEntity {
+    use KeepsRawEnumValues;
+    use WritesSalesDocument;
+
     protected ?int $id;
 
     protected ?string $number;
 
     protected ?string $date;
+
+    protected ?string $deliveryDate;
 
     protected ?int $customerId;
 
@@ -76,6 +83,14 @@ class Order extends NamedEntity {
         parent::__construct($data, $logger);
     }
 
+    /** notes nennt nur das Leseschema, nicht OrderCreateData (docs/NOTES.md). */
+    protected static function writeFields(): array {
+        return [
+            'customerId', 'articles', 'positions', 'date', 'deliveryDate', 'priceKind', 'payConditionId', 'deliveryConditionId',
+            'introductionText', 'conclusionText', 'columns', 'infoSectionFields', 'infoSectionCustomFields', 'notes',
+        ];
+    }
+
     public function isValid(): bool {
         return parent::isValid() && isset($this->customerId);
     }
@@ -94,6 +109,14 @@ class Order extends NamedEntity {
 
     public function setDate(?string $date): void {
         $this->date = $date;
+    }
+
+    public function getDeliveryDate(): ?string {
+        return $this->deliveryDate ?? null;
+    }
+
+    public function setDeliveryDate(?string $deliveryDate): void {
+        $this->deliveryDate = $deliveryDate;
     }
 
     public function getCustomerId(): ?int {
@@ -215,5 +238,9 @@ class Order extends NamedEntity {
 
     public function getDateAsDateTime(): ?DateTimeImmutable {
         return self::toDateTime($this->date ?? null);
+    }
+
+    public function getDeliveryDateAsDateTime(): ?DateTimeImmutable {
+        return self::toDateTime($this->deliveryDate ?? null);
     }
 }

@@ -36,6 +36,6 @@ class ChartOfAccountsList extends ListResponseAbstract {
      * @return array<int, ChartOfAccount>
      */
     public function getValues(): array {
-        return $this->data?->getValues() ?? [];
+        return $this->getData()?->getValues() ?? [];
     }
 }

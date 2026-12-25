@@ -13,12 +13,15 @@ declare(strict_types=1);
 namespace Orgamax\Entities\Settings;
 
 use APIToolkit\Contracts\Abstracts\NamedEntity;
+use Orgamax\Traits\BuildsWriteBody;
 use Psr\Log\LoggerInterface;
 
 /**
  * Lieferbedingung.
  */
 class DeliveryCondition extends NamedEntity {
+    use BuildsWriteBody;
+
     protected ?int $id;
 
     protected ?string $name;
@@ -34,6 +37,10 @@ class DeliveryCondition extends NamedEntity {
      */
     public function __construct($data = null, ?LoggerInterface $logger = null) {
         parent::__construct($data, $logger);
+    }
+
+    protected static function readOnlyFields(): array {
+        return ['id'];
     }
 
     public function isValid(): bool {

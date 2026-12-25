@@ -29,10 +29,7 @@ class SuppliersEndpoint extends PagedEndpointAbstract implements SearchableEndpo
         self::logDebug('Creating supplier', ['endpoint' => $this->endpoint]);
 
         return self::logInfoWithTimer(
-            fn () => SupplierResponse::fromJson(
-                parent::postContents($data->toArray(), [], $this->getEndpointUrl(), 201),
-                self::$logger
-            ),
+            fn () => self::answer(SupplierResponse::class, parent::postContents($data->toWriteArray(), [], $this->getEndpointUrl(), self::anySuccess())),
             'Supplier created'
         );
     }
@@ -44,7 +41,7 @@ class SuppliersEndpoint extends PagedEndpointAbstract implements SearchableEndpo
         self::logDebug('Fetching supplier', ['id' => $id->toString()]);
 
         return self::logDebugWithTimer(function () use ($id): ?Supplier {
-            $response = parent::getContents([], [], "{$this->getEndpointUrl()}/{$id->toString()}");
+            $response = parent::getContents([], [], "{$this->getEndpointUrl()}/{$this->pathSegment($id->toString())}");
             if (empty($response) || $response === '[]') {
                 return null;
             }
@@ -70,15 +67,15 @@ class SuppliersEndpoint extends PagedEndpointAbstract implements SearchableEndpo
      * PUT /supplier/{id}. Laut Spec enthält die Antwort den vollständigen
      * SupplierData-Datensatz (nicht nur {id}), daher SupplierResponse statt
      * Common\ResourceResponse.
+     *
+     * @param array<string, mixed> $overrides Felder, die unverändert in den Body gehen — auch null oder '', um ein Feld zu leeren
      */
-    public function update(ID $id, Supplier $data): SupplierResponse {
+    public function update(ID $id, Supplier $data, array $overrides = []): SupplierResponse {
         self::logDebug('Updating supplier', ['id' => $id->toString()]);
+        $body = array_merge($data->toWriteArray(), $overrides);
 
         return self::logInfoWithTimer(
-            fn () => SupplierResponse::fromJson(
-                parent::putContents($data->toArray(), [], "{$this->getEndpointUrl()}/{$id->toString()}", 200),
-                self::$logger
-            ),
+            fn () => self::answer(SupplierResponse::class, parent::putContents($body, self::updateOptions($body), "{$this->getEndpointUrl()}/{$this->pathSegment($id->toString())}", self::anySuccess())),
             "Supplier updated (ID: {$id->toString()})"
         );
     }
@@ -87,7 +84,7 @@ class SuppliersEndpoint extends PagedEndpointAbstract implements SearchableEndpo
         self::logDebug('Deleting supplier', ['id' => $id->toString()]);
 
         return self::logInfoWithTimer(function () use ($id): bool {
-            parent::deleteContents([], "{$this->getEndpointUrl()}/{$id->toString()}", 204);
+            parent::deleteContents([], "{$this->getEndpointUrl()}/{$this->pathSegment($id->toString())}", self::anySuccess());
 
             return true;
         }, "Supplier deleted (ID: {$id->toString()})");

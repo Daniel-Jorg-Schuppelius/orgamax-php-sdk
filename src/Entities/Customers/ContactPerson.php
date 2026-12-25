@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace Orgamax\Entities\Customers;
 
 use APIToolkit\Contracts\Abstracts\NamedEntity;
+use APIToolkit\Contracts\Interfaces\NamedEntityInterface;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -51,6 +52,20 @@ class ContactPerson extends NamedEntity {
      */
     public function __construct($data = null, ?LoggerInterface $logger = null) {
         parent::__construct($data, $logger);
+    }
+
+    /**
+     * Das Schema der Spec schreibt den Nachnamen "lastNAme", ihre Beispiele
+     * "lastName". Gelesen wird beides, geschrieben die Form der Beispiele.
+     */
+    public function setData(array|object $data): NamedEntityInterface {
+        $data = (array) $data;
+        if (array_key_exists('lastNAme', $data)) {
+            $data['lastName'] ??= $data['lastNAme'];
+            unset($data['lastNAme']);
+        }
+
+        return parent::setData($data);
     }
 
     public function getId(): ?int {

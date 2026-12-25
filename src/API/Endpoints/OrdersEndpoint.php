@@ -29,11 +29,7 @@ class OrdersEndpoint extends DocumentEndpointAbstract implements SearchableEndpo
         self::logDebug('Creating order', ['endpoint' => $this->endpoint]);
 
         return self::logInfoWithTimer(
-            fn () => ResourceResponse::fromJson(
-                // Die Spec nannte bis 07/2026 200, die Live-Spec vom 12.10.2026 nennt 201.
-                parent::postContents($data->toArray(), [], "{$this->getEndpointUrl()}/", [200, 201]),
-                self::$logger
-            ),
+            fn () => self::answer(ResourceResponse::class, parent::postContents($data->toWriteArray(), [], "{$this->getEndpointUrl()}/", self::anySuccess())),
             'Order created'
         );
     }
@@ -45,7 +41,7 @@ class OrdersEndpoint extends DocumentEndpointAbstract implements SearchableEndpo
         self::logDebug('Fetching order', ['id' => $id->toString()]);
 
         return self::logDebugWithTimer(function () use ($id): ?Order {
-            $response = parent::getContents([], [], "{$this->getEndpointUrl()}/{$id->toString()}");
+            $response = parent::getContents([], [], "{$this->getEndpointUrl()}/{$this->pathSegment($id->toString())}");
             if (empty($response) || $response === '[]') {
                 return null;
             }
@@ -74,10 +70,7 @@ class OrdersEndpoint extends DocumentEndpointAbstract implements SearchableEndpo
         self::logDebug('Creating invoice from order', ['id' => $id->toString()]);
 
         return self::logInfoWithTimer(
-            fn () => OrderInvoiceResponse::fromJson(
-                parent::postContents([], [], "{$this->getEndpointUrl()}/{$id->toString()}/invoice", 200),
-                self::$logger
-            ),
+            fn () => self::answer(OrderInvoiceResponse::class, parent::postContents([], [], "{$this->getEndpointUrl()}/{$this->pathSegment($id->toString())}/invoice", self::anySuccess())),
             "Invoice created from order (ID: {$id->toString()})"
         );
     }

@@ -37,6 +37,6 @@ class DeliveryNoteList extends ListResponseAbstract {
      * @return array<int, DeliveryNote>
      */
     public function getValues(): array {
-        return $this->data?->getValues() ?? [];
+        return $this->getData()?->getValues() ?? [];
     }
 }

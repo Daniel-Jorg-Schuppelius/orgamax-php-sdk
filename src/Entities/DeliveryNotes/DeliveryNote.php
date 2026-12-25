@@ -18,6 +18,7 @@ use DateTimeImmutable;
 use Orgamax\Entities\Common\{CustomerData, Positions};
 use Orgamax\Entities\Settings\DeliveryCondition;
 use Orgamax\Enums\DeliveryNoteState;
+use Orgamax\Traits\KeepsRawEnumValues;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -25,6 +26,8 @@ use Psr\Log\LoggerInterface;
  * (DeliveryNoteListData + DeliveryNoteDataObject).
  */
 class DeliveryNote extends NamedEntity {
+    use KeepsRawEnumValues;
+
     protected ?int $id;
 
     protected ?string $number;

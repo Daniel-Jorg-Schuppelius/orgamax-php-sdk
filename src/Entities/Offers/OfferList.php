@@ -36,6 +36,6 @@ class OfferList extends ListResponseAbstract {
      * @return array<int, Offer>
      */
     public function getValues(): array {
-        return $this->data?->getValues() ?? [];
+        return $this->getData()?->getValues() ?? [];
     }
 }

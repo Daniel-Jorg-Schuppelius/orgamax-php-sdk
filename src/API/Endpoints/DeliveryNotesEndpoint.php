@@ -28,7 +28,7 @@ class DeliveryNotesEndpoint extends DocumentEndpointAbstract implements Searchab
         self::logDebug('Fetching delivery note', ['id' => $id->toString()]);
 
         return self::logDebugWithTimer(function () use ($id): ?DeliveryNote {
-            $response = parent::getContents([], [], "{$this->getEndpointUrl()}/{$id->toString()}");
+            $response = parent::getContents([], [], "{$this->getEndpointUrl()}/{$this->pathSegment($id->toString())}");
             if (empty($response) || $response === '[]') {
                 return null;
             }

@@ -37,6 +37,6 @@ class ExpenseList extends ListResponseAbstract {
      * @return array<int, Expense>
      */
     public function getValues(): array {
-        return $this->data?->getValues() ?? [];
+        return $this->getData()?->getValues() ?? [];
     }
 }

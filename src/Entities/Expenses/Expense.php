@@ -16,14 +16,18 @@ use APIToolkit\Contracts\Abstracts\NamedEntity;
 use APIToolkit\Traits\MoneyAccessorTrait;
 use CommonToolkit\ValueObjects\Money;
 use DateTimeImmutable;
-use Orgamax\Enums\PayKind;
+use Orgamax\Enums\{PayKind, PriceKind};
+use Orgamax\Traits\{BuildsWriteBody, KeepsRawEnumValues};
 use Psr\Log\LoggerInterface;
 
 /**
  * Ausgabe (Betriebsausgabe). Vereinigung der Listen-Felder (ExpenseListData)
- * und Detail-Felder (ExpenseDataObject) der API.
+ * und Detail-Felder (ExpenseDataObject) der API sowie der Felder, die nur das
+ * Beispiel von PUT /expense/{id} zeigt (fileIds, priceKind, totalGross).
  */
 class Expense extends NamedEntity {
+    use BuildsWriteBody;
+    use KeepsRawEnumValues;
     use MoneyAccessorTrait;
 
     protected ?int $id;
@@ -42,6 +46,10 @@ class Expense extends NamedEntity {
 
     protected ?float $priceTotal;
 
+    protected ?float $totalGross;
+
+    protected ?PriceKind $priceKind;
+
     protected ?float $vat;
 
     protected ?float $vatPercent;
@@ -58,12 +66,20 @@ class Expense extends NamedEntity {
 
     protected ?string $taxCategories;
 
-    protected ?string $tags;
+    /**
+     * Text laut Schema, Liste laut Beispiel von PUT /expense/{id}.
+     *
+     * @var string|array<int, string>|null
+     */
+    protected string|array|null $tags;
 
     protected ?string $financeApiId;
 
     /** @var array<int|string, mixed>|null */
     protected ?array $receipts;
+
+    /** @var array<int, int|string>|null */
+    protected ?array $fileIds;
 
     protected ?ExpenseBookings $bookings;
 
@@ -74,6 +90,16 @@ class Expense extends NamedEntity {
      */
     public function __construct($data = null, ?LoggerInterface $logger = null) {
         parent::__construct($data, $logger);
+    }
+
+    /** Ohne Daten belegt das api-toolkit Enums mit ihrem ersten Fall; ungefragt ginge so eine Preisart hinaus. */
+    protected function initialize(): void {
+        parent::initialize();
+        $this->priceKind = null;
+    }
+
+    protected static function readOnlyFields(): array {
+        return ['id', 'receiptCount'];
     }
 
     public function getId(): ?int {
@@ -132,6 +158,22 @@ class Expense extends NamedEntity {
         $this->priceTotal = $priceTotal;
     }
 
+    public function getTotalGross(): ?float {
+        return $this->totalGross ?? null;
+    }
+
+    public function setTotalGross(?float $totalGross): void {
+        $this->totalGross = $totalGross;
+    }
+
+    public function getPriceKind(): ?PriceKind {
+        return $this->priceKind ?? null;
+    }
+
+    public function setPriceKind(?PriceKind $priceKind): void {
+        $this->priceKind = $priceKind;
+    }
+
     public function getVat(): ?float {
         return $this->vat ?? null;
     }
@@ -176,11 +218,26 @@ class Expense extends NamedEntity {
         return $this->taxCategories ?? null;
     }
 
+    /** Eine Liste kommt durch Komma getrennt; einzeln liefert sie getTagList(). */
     public function getTags(): ?string {
-        return $this->tags ?? null;
+        $tags = $this->tags ?? null;
+
+        return is_array($tags) ? implode(', ', $tags) : $tags;
     }
 
-    public function setTags(?string $tags): void {
+    /**
+     * @return array<int, string>
+     */
+    public function getTagList(): array {
+        $tags = $this->tags ?? null;
+
+        return is_array($tags) ? $tags : ($tags === null || $tags === '' ? [] : [$tags]);
+    }
+
+    /**
+     * @param string|array<int, string>|null $tags
+     */
+    public function setTags(string|array|null $tags): void {
         $this->tags = $tags;
     }
 
@@ -200,6 +257,22 @@ class Expense extends NamedEntity {
      */
     public function setReceipts(?array $receipts): void {
         $this->receipts = $receipts;
+    }
+
+    /**
+     * Hochgeladene Dateien, die als Belege zur Ausgabe gehören.
+     *
+     * @return array<int, int|string>|null
+     */
+    public function getFileIds(): ?array {
+        return $this->fileIds ?? null;
+    }
+
+    /**
+     * @param array<int, int|string>|null $fileIds
+     */
+    public function setFileIds(?array $fileIds): void {
+        $this->fileIds = $fileIds;
     }
 
     public function getBookings(): ?ExpenseBookings {

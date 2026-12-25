@@ -15,6 +15,7 @@ namespace Orgamax\Entities\Common;
 use APIToolkit\Contracts\Abstracts\NamedEntity;
 use APIToolkit\Traits\MoneyAccessorTrait;
 use CommonToolkit\ValueObjects\Money;
+use Orgamax\Traits\BuildsWriteBody;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -22,6 +23,9 @@ use Psr\Log\LoggerInterface;
  * wird (Vereinigung der Positions-Varianten der API).
  */
 class Position extends NamedEntity {
+    use BuildsWriteBody {
+        toWriteArray as private withoutReadOnlyFields;
+    }
     use MoneyAccessorTrait;
 
     protected ?string $id;
@@ -39,6 +43,8 @@ class Position extends NamedEntity {
     protected ?float $vat;
 
     protected ?float $vatPercent;
+
+    protected ?float $discountPercent;
 
     protected ?float $priceGross;
 
@@ -63,6 +69,25 @@ class Position extends NamedEntity {
      */
     public function __construct($data = null, ?LoggerInterface $logger = null) {
         parent::__construct($data, $logger);
+    }
+
+    /**
+     * Body zum Anlegen und Ändern. Eine Position mit id bleibt beim Ändern
+     * eines Angebots erhalten; die Spec verlangt sie dort als Zahl.
+     *
+     * @return array<string, mixed>
+     */
+    public function toWriteArray(): array {
+        $body = $this->withoutReadOnlyFields();
+        if (isset($this->id) && ctype_digit($this->id)) {
+            $body['id'] = (int) $this->id;
+        }
+
+        return $body;
+    }
+
+    protected static function readOnlyFields(): array {
+        return ['vat', 'priceGrossAfterDiscount', 'priceNetAfterDiscount', 'totalNet', 'totalGross', 'totalGrossAfterDiscount'];
     }
 
     public function getId(): ?string {
@@ -119,6 +144,14 @@ class Position extends NamedEntity {
 
     public function setVatPercent(?float $vatPercent): void {
         $this->vatPercent = $vatPercent;
+    }
+
+    public function getDiscountPercent(): ?float {
+        return $this->discountPercent ?? null;
+    }
+
+    public function setDiscountPercent(?float $discountPercent): void {
+        $this->discountPercent = $discountPercent;
     }
 
     public function getPriceGross(): ?float {

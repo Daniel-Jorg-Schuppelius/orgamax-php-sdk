@@ -36,6 +36,6 @@ class FileList extends ListResponseAbstract {
      * @return array<int, File>
      */
     public function getValues(): array {
-        return $this->data?->getValues() ?? [];
+        return $this->getData()?->getValues() ?? [];
     }
 }

@@ -36,6 +36,6 @@ class TodoList extends ListResponseAbstract {
      * @return array<int, Todo>
      */
     public function getValues(): array {
-        return $this->data?->getValues() ?? [];
+        return $this->getData()?->getValues() ?? [];
     }
 }

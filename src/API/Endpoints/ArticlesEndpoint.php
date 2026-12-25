@@ -29,10 +29,7 @@ class ArticlesEndpoint extends PagedEndpointAbstract implements SearchableEndpoi
         self::logDebug('Creating article', ['endpoint' => $this->endpoint]);
 
         return self::logInfoWithTimer(
-            fn () => ResourceResponse::fromJson(
-                parent::postContents($data->toArray(), [], "{$this->getEndpointUrl()}/", 201),
-                self::$logger
-            ),
+            fn () => self::answer(ResourceResponse::class, parent::postContents($data->toWriteArray(), [], "{$this->getEndpointUrl()}/", self::anySuccess())),
             'Article created'
         );
     }
@@ -44,7 +41,7 @@ class ArticlesEndpoint extends PagedEndpointAbstract implements SearchableEndpoi
         self::logDebug('Fetching article', ['id' => $id->toString()]);
 
         return self::logDebugWithTimer(function () use ($id): ?Article {
-            $response = parent::getContents([], [], "{$this->getEndpointUrl()}/{$id->toString()}");
+            $response = parent::getContents([], [], "{$this->getEndpointUrl()}/{$this->pathSegment($id->toString())}");
             if (empty($response) || $response === '[]') {
                 return null;
             }
@@ -66,14 +63,14 @@ class ArticlesEndpoint extends PagedEndpointAbstract implements SearchableEndpoi
         }, 'Articles search completed');
     }
 
-    public function update(ID $id, Article $data): ResourceResponse {
+    /**
+     * @param array<string, mixed> $overrides Felder, die unverändert in den Body gehen — auch null oder '', um ein Feld zu leeren
+     */
+    public function update(ID $id, Article $data, array $overrides = []): ResourceResponse {
         self::logDebug('Updating article', ['id' => $id->toString()]);
 
         return self::logInfoWithTimer(
-            fn () => ResourceResponse::fromJson(
-                parent::putContents($data->toArray(), [], "{$this->getEndpointUrl()}/{$id->toString()}", 200),
-                self::$logger
-            ),
+            fn () => self::answer(ResourceResponse::class, parent::putContents(array_merge($data->toWriteArray(), $overrides), [], "{$this->getEndpointUrl()}/{$this->pathSegment($id->toString())}", self::anySuccess())),
             "Article updated (ID: {$id->toString()})"
         );
     }
@@ -82,7 +79,7 @@ class ArticlesEndpoint extends PagedEndpointAbstract implements SearchableEndpoi
         self::logDebug('Deleting article', ['id' => $id->toString()]);
 
         return self::logInfoWithTimer(function () use ($id): bool {
-            parent::deleteContents([], "{$this->getEndpointUrl()}/{$id->toString()}", 204);
+            parent::deleteContents([], "{$this->getEndpointUrl()}/{$this->pathSegment($id->toString())}", self::anySuccess());
 
             return true;
         }, "Article deleted (ID: {$id->toString()})");

@@ -36,6 +36,6 @@ class ArticleList extends ListResponseAbstract {
      * @return array<int, Article>
      */
     public function getValues(): array {
-        return $this->data?->getValues() ?? [];
+        return $this->getData()?->getValues() ?? [];
     }
 }

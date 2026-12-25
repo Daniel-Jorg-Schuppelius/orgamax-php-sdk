@@ -135,7 +135,7 @@ class FilesEndpointOfflineTest extends OfflineEndpointTest {
             }
             if ($part['name'] === 'file') {
                 $this->assertSame('sample.txt', $part['filename']);
-                $this->assertStringContainsString('orgaMAX', $part['contents']);
+                $this->assertStringContainsString('orgaMAX', (string) $part['contents']);
             }
         }
     }

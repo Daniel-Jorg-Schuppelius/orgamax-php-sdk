@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace Orgamax\API\Endpoints;
 
 use APIToolkit\Entities\ID;
+use GuzzleHttp\Psr7\Utils;
 use InvalidArgumentException;
 use Orgamax\Contracts\Abstracts\API\PagedEndpointAbstract;
 use Orgamax\Contracts\Interfaces\API\SearchableEndpointInterface;
@@ -32,12 +33,10 @@ class FilesEndpoint extends PagedEndpointAbstract implements SearchableEndpointI
         if (!is_file($filePath)) {
             self::logErrorAndThrow(InvalidArgumentException::class, "File not found: {$filePath}");
         }
-        self::logDebug('Uploading file', ['filePath' => $filePath, 'kind' => $kind, 'tags' => $tags]);
-
-        $contents = file_get_contents($filePath);
-        if ($contents === false) {
+        if (!is_readable($filePath)) {
             self::logErrorAndThrow(InvalidArgumentException::class, "File is not readable: {$filePath}");
         }
+        self::logDebug('Uploading file', ['file' => basename($filePath), 'kind' => $kind, 'tags' => $tags]);
 
         $fields = [];
         if (!is_null($kind)) {
@@ -46,21 +45,19 @@ class FilesEndpoint extends PagedEndpointAbstract implements SearchableEndpointI
 
         $parts = [[
             'name' => 'file',
-            'contents' => $contents,
+            // Stream-Objekt statt Handle: Ein Handle schließt Guzzle mit dem ersten
+            // Versuch, die Wiederholung nach einem Token-Refresh ginge dann ins Leere.
+            'contents' => Utils::streamFor(Utils::tryFopen($filePath, 'r')),
             'filename' => basename($filePath),
         ]];
         foreach ($tags as $tag) {
             $parts[] = ['name' => 'tags[]', 'contents' => $tag];
         }
 
-        return self::logInfoWithTimer(function () use ($fields, $parts): ?FileData {
-            $response = parent::postMultipart($fields, $parts, [], "{$this->getEndpointUrl()}/upload", 201);
-            if (empty($response) || $response === '[]') {
-                return null;
-            }
-
-            return FileDataResponse::fromJson($response, self::$logger)->getData();
-        }, 'File uploaded');
+        return self::logInfoWithTimer(
+            fn (): ?FileData => self::answerOrNull(FileDataResponse::class, parent::postMultipart($fields, $parts, [], "{$this->getEndpointUrl()}/upload", self::anySuccess()))?->getData(),
+            'File uploaded'
+        );
     }
 
     /**
@@ -74,7 +71,7 @@ class FilesEndpoint extends PagedEndpointAbstract implements SearchableEndpointI
         self::logDebug('Fetching file meta data', ['id' => $id->toString()]);
 
         return self::logDebugWithTimer(function () use ($id): ?File {
-            $response = parent::getContents([], [], "{$this->getEndpointUrl()}/{$id->toString()}/meta");
+            $response = parent::getContents([], [], "{$this->getEndpointUrl()}/{$this->pathSegment($id->toString())}/meta");
             if (empty($response) || $response === '[]') {
                 return null;
             }
@@ -107,7 +104,7 @@ class FilesEndpoint extends PagedEndpointAbstract implements SearchableEndpointI
         ], fn ($value) => $value !== null);
 
         return self::logDebugWithTimer(
-            fn () => parent::getContents($queryParams, [], "{$this->getEndpointUrl()}/{$id->toString()}"),
+            fn () => parent::getContents($queryParams, [], "{$this->getEndpointUrl()}/{$this->pathSegment($id->toString())}"),
             "File downloaded (ID: {$id->toString()})"
         );
     }
@@ -119,7 +116,7 @@ class FilesEndpoint extends PagedEndpointAbstract implements SearchableEndpointI
         self::logDebug('Analyzing file', ['id' => $id->toString()]);
 
         return self::logDebugWithTimer(function () use ($id): ?FileData {
-            $response = parent::getContents([], [], "{$this->getEndpointUrl()}/{$id->toString()}/analyze");
+            $response = parent::getContents([], [], "{$this->getEndpointUrl()}/{$this->pathSegment($id->toString())}/analyze");
             if (empty($response) || $response === '[]') {
                 return null;
             }
@@ -137,21 +134,17 @@ class FilesEndpoint extends PagedEndpointAbstract implements SearchableEndpointI
     public function updateMeta(ID $id, array $meta): ?FileData {
         self::logDebug('Updating file meta data', ['id' => $id->toString(), 'meta' => $meta]);
 
-        return self::logInfoWithTimer(function () use ($id, $meta): ?FileData {
-            $response = parent::putContents($meta, [], "{$this->getEndpointUrl()}/{$id->toString()}/meta", 200);
-            if (empty($response) || $response === '[]') {
-                return null;
-            }
-
-            return FileDataResponse::fromJson($response, self::$logger)->getData();
-        }, "File meta data updated (ID: {$id->toString()})");
+        return self::logInfoWithTimer(
+            fn (): ?FileData => self::answerOrNull(FileDataResponse::class, parent::putContents($meta, [], "{$this->getEndpointUrl()}/{$this->pathSegment($id->toString())}/meta", self::anySuccess()))?->getData(),
+            "File meta data updated (ID: {$id->toString()})"
+        );
     }
 
     public function delete(ID $id): bool {
         self::logDebug('Deleting file', ['id' => $id->toString()]);
 
         return self::logInfoWithTimer(function () use ($id): bool {
-            parent::deleteContents([], "{$this->getEndpointUrl()}/{$id->toString()}", 204);
+            parent::deleteContents([], "{$this->getEndpointUrl()}/{$this->pathSegment($id->toString())}", self::anySuccess());
 
             return true;
         }, "File deleted (ID: {$id->toString()})");

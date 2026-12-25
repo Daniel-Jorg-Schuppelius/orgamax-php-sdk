@@ -36,6 +36,6 @@ class InvoiceList extends ListResponseAbstract {
      * @return array<int, Invoice>
      */
     public function getValues(): array {
-        return $this->data?->getValues() ?? [];
+        return $this->getData()?->getValues() ?? [];
     }
 }

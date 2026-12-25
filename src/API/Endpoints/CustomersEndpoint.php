@@ -26,10 +26,7 @@ class CustomersEndpoint extends PagedEndpointAbstract implements SearchableEndpo
         self::logDebug('Creating customer', ['endpoint' => $this->endpoint]);
 
         return self::logInfoWithTimer(
-            fn () => CustomerResponse::fromJson(
-                parent::postContents($data->toArray(), [], "{$this->getEndpointUrl()}/", 201),
-                self::$logger
-            ),
+            fn () => self::answer(CustomerResponse::class, parent::postContents($data->toWriteArray(), [], "{$this->getEndpointUrl()}/", self::anySuccess())),
             'Customer created'
         );
     }
@@ -41,7 +38,7 @@ class CustomersEndpoint extends PagedEndpointAbstract implements SearchableEndpo
         self::logDebug('Fetching customer', ['id' => $id->toString()]);
 
         return self::logDebugWithTimer(function () use ($id): ?Customer {
-            $response = parent::getContents([], [], "{$this->getEndpointUrl()}/{$id->toString()}");
+            $response = parent::getContents([], [], "{$this->getEndpointUrl()}/{$this->pathSegment($id->toString())}");
             if (empty($response) || $response === '[]') {
                 return null;
             }
@@ -63,14 +60,15 @@ class CustomersEndpoint extends PagedEndpointAbstract implements SearchableEndpo
         }, 'Customers search completed');
     }
 
-    public function update(ID $id, Customer $data): ResourceResponse {
+    /**
+     * @param array<string, mixed> $overrides Felder, die unverändert in den Body gehen — auch null oder '', um ein Feld zu leeren
+     */
+    public function update(ID $id, Customer $data, array $overrides = []): ResourceResponse {
         self::logDebug('Updating customer', ['id' => $id->toString()]);
+        $body = array_merge($data->toWriteArray(), $overrides);
 
         return self::logInfoWithTimer(
-            fn () => ResourceResponse::fromJson(
-                parent::putContents($data->toArray(), [], "{$this->getEndpointUrl()}/{$id->toString()}", 200),
-                self::$logger
-            ),
+            fn () => self::answer(ResourceResponse::class, parent::putContents($body, self::updateOptions($body), "{$this->getEndpointUrl()}/{$this->pathSegment($id->toString())}", self::anySuccess())),
             "Customer updated (ID: {$id->toString()})"
         );
     }

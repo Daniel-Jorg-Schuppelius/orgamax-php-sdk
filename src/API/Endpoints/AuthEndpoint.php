@@ -17,6 +17,7 @@ use APIToolkit\Contracts\Interfaces\NamedEntityInterface;
 use APIToolkit\Entities\ID;
 use APIToolkit\Exceptions\NotAllowedException;
 use Orgamax\Entities\Auth\Token;
+use Orgamax\Traits\WritesResources;
 
 /**
  * Auth-Route der orgaMAX-API. Erwartet einen Client mit Basic-Auth
@@ -24,6 +25,8 @@ use Orgamax\Entities\Auth\Token;
  * Client::forCredentials().
  */
 class AuthEndpoint extends EndpointAbstract {
+    use WritesResources;
+
     protected string $endpoint = 'auth/token';
 
     public function get(?ID $id = null): ?NamedEntityInterface {
@@ -38,10 +41,7 @@ class AuthEndpoint extends EndpointAbstract {
         self::logDebug('Requesting bearer token', ['endpoint' => $this->endpoint]);
 
         return self::logInfoWithTimer(
-            fn () => Token::fromJson(
-                parent::postContents(['ownershipId' => $ownershipId], [], null, 200),
-                self::$logger
-            ),
+            fn () => self::answer(Token::class, parent::postContents(['ownershipId' => $ownershipId], [], null, self::anySuccess())),
             'Bearer token created'
         );
     }

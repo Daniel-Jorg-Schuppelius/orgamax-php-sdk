@@ -36,6 +36,6 @@ class SupplierList extends ListResponseAbstract {
      * @return array<int, Supplier>
      */
     public function getValues(): array {
-        return $this->data?->getValues() ?? [];
+        return $this->getData()?->getValues() ?? [];
     }
 }

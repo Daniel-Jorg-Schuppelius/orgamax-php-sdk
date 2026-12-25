@@ -37,6 +37,6 @@ class PayConditionList extends ListResponseAbstract {
      * @return array<int, PayCondition>
      */
     public function getValues(): array {
-        return $this->payConditionData?->getValues() ?? [];
+        return $this->getData()?->getValues() ?? [];
     }
 }

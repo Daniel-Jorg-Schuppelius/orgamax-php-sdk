@@ -26,6 +26,8 @@ class PayCondition extends NamedEntity {
 
     protected ?bool $isBasic;
 
+    protected ?bool $isDefault;
+
     protected ?string $offerText;
 
     protected ?string $invoiceText;
@@ -57,6 +59,15 @@ class PayCondition extends NamedEntity {
 
     public function isBasic(): bool {
         return $this->isBasic ?? false;
+    }
+
+    /** Nur in den Beispielen der Schreibrouten; das Leseschema führt das Feld nicht. */
+    public function isDefault(): bool {
+        return $this->isDefault ?? false;
+    }
+
+    public function setIsDefault(?bool $isDefault): void {
+        $this->isDefault = $isDefault;
     }
 
     public function getOfferText(): ?string {

@@ -17,6 +17,7 @@ use APIToolkit\Traits\MoneyAccessorTrait;
 use CommonToolkit\ValueObjects\Money;
 use Orgamax\Entities\Common\{Address, Addresses};
 use Orgamax\Enums\CustomerKind;
+use Orgamax\Traits\{BuildsWriteBody, KeepsRawEnumValues};
 use Psr\Log\LoggerInterface;
 
 /**
@@ -25,6 +26,8 @@ use Psr\Log\LoggerInterface;
  * billingAddress der customerDefaultAddress übertragen.
  */
 class Customer extends NamedEntity {
+    use BuildsWriteBody;
+    use KeepsRawEnumValues;
     use MoneyAccessorTrait;
 
     protected ?string $id;
@@ -114,6 +117,10 @@ class Customer extends NamedEntity {
      */
     public function __construct($data = null, ?LoggerInterface $logger = null) {
         parent::__construct($data, $logger);
+    }
+
+    protected static function readOnlyFields(): array {
+        return ['id', 'balance', 'totalSales'];
     }
 
     public function getId(): ?string {
