@@ -20,20 +20,28 @@ use DateTimeImmutable;
 use Orgamax\Entities\Common\{CustomerData, Positions};
 use Orgamax\Entities\Settings\PayCondition;
 use Orgamax\Enums\{PriceKind, SalesDocumentState};
+use Orgamax\Traits\{KeepsRawEnumValues, WritesSalesDocument};
 use Psr\Log\LoggerInterface;
 
 /**
  * Angebot. Vereinigung der Listen- (OfferListData) und Detail-Felder
- * (OfferDataObject) der API; die Ressource ist rein lesend.
+ * (OfferDataObject) sowie der Schreibfelder (OfferCreateData, OfferUpdateData)
+ * der API; customerId ist beim Anlegen Pflicht.
  */
 class Offer extends NamedEntity {
+    use KeepsRawEnumValues;
     use MoneyAccessorTrait;
+    use WritesSalesDocument;
 
     protected ?int $id;
 
     protected ?string $number;
 
     protected ?string $date;
+
+    protected ?string $validityDate;
+
+    protected ?string $title;
 
     protected ?int $customerId;
 
@@ -54,6 +62,10 @@ class Offer extends NamedEntity {
     protected ?string $letterNumerationId;
 
     protected ?string $letterPaperSettingId;
+
+    protected ?int $letterPaperLayoutId;
+
+    protected ?int $letterPaperPageId;
 
     protected ?DateTime $sentAt;
 
@@ -80,6 +92,14 @@ class Offer extends NamedEntity {
         parent::__construct($data, $logger);
     }
 
+    protected static function writeFields(): array {
+        return [
+            'customerId', 'articles', 'positions', 'deliveryConditionId', 'payConditionId', 'priceKind', 'date', 'validityDate',
+            'title', 'notes', 'introductionText', 'conclusionText', 'columns', 'letterPaperLayoutId', 'letterPaperPageId',
+            'infoSectionFields', 'infoSectionCustomFields',
+        ];
+    }
+
     /** Zum Anlegen braucht orgaMAX nur den Kunden (POST /offer/). */
     public function isValid(): bool {
         return parent::isValid() && isset($this->customerId);
@@ -97,12 +117,40 @@ class Offer extends NamedEntity {
         return $this->date ?? null;
     }
 
+    public function setDate(?string $date): void {
+        $this->date = $date;
+    }
+
+    public function getValidityDate(): ?string {
+        return $this->validityDate ?? null;
+    }
+
+    public function setValidityDate(?string $validityDate): void {
+        $this->validityDate = $validityDate;
+    }
+
+    public function getTitle(): ?string {
+        return $this->title ?? null;
+    }
+
+    public function setTitle(?string $title): void {
+        $this->title = $title;
+    }
+
     public function getCustomerId(): ?int {
         return $this->customerId ?? null;
     }
 
+    public function setCustomerId(?int $customerId): void {
+        $this->customerId = $customerId;
+    }
+
     public function getPriceKind(): ?PriceKind {
         return $this->priceKind ?? null;
+    }
+
+    public function setPriceKind(?PriceKind $priceKind): void {
+        $this->priceKind = $priceKind;
     }
 
     public function getState(): ?SalesDocumentState {
@@ -129,6 +177,10 @@ class Offer extends NamedEntity {
         return $this->deliveryConditionId ?? null;
     }
 
+    public function setDeliveryConditionId(?string $deliveryConditionId): void {
+        $this->deliveryConditionId = $deliveryConditionId;
+    }
+
     public function getLetterNumerationId(): ?string {
         return $this->letterNumerationId ?? null;
     }
@@ -137,12 +189,32 @@ class Offer extends NamedEntity {
         return $this->letterPaperSettingId ?? null;
     }
 
+    public function getLetterPaperLayoutId(): ?int {
+        return $this->letterPaperLayoutId ?? null;
+    }
+
+    public function setLetterPaperLayoutId(?int $letterPaperLayoutId): void {
+        $this->letterPaperLayoutId = $letterPaperLayoutId;
+    }
+
+    public function getLetterPaperPageId(): ?int {
+        return $this->letterPaperPageId ?? null;
+    }
+
+    public function setLetterPaperPageId(?int $letterPaperPageId): void {
+        $this->letterPaperPageId = $letterPaperPageId;
+    }
+
     public function getSentAt(): ?DateTime {
         return $this->sentAt ?? null;
     }
 
     public function getNotes(): ?string {
         return $this->notes ?? null;
+    }
+
+    public function setNotes(?string $notes): void {
+        $this->notes = $notes;
     }
 
     public function isLocked(): bool {
@@ -161,12 +233,20 @@ class Offer extends NamedEntity {
         return $this->payConditionId ?? null;
     }
 
+    public function setPayConditionId(?int $payConditionId): void {
+        $this->payConditionId = $payConditionId;
+    }
+
     public function getPayConditionData(): ?PayCondition {
         return $this->payConditionData ?? null;
     }
 
     public function getPositions(): ?Positions {
         return $this->positions ?? null;
+    }
+
+    public function setPositions(?Positions $positions): void {
+        $this->positions = $positions;
     }
 
     public function getCustomerData(): ?CustomerData {
@@ -212,5 +292,9 @@ class Offer extends NamedEntity {
 
     public function getDateAsDateTime(): ?DateTimeImmutable {
         return self::toDateTime($this->date ?? null);
+    }
+
+    public function getValidityDateAsDateTime(): ?DateTimeImmutable {
+        return self::toDateTime($this->validityDate ?? null);
     }
 }

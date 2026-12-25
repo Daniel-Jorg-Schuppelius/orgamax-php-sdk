@@ -22,12 +22,15 @@ use Orgamax\Entities\Bookkeeping\ChartOfAccountsList;
 class BookkeepingEndpoint extends PagedEndpointAbstract implements SearchableEndpointInterface {
     protected string $endpoint = 'bookkeeping/getchartofaccounts';
 
+    protected const PAGINATED = false;
+
     public function get(?ID $id = null): ?NamedEntityInterface {
         self::logErrorAndThrow(NotAllowedException::class, 'The bookkeeping resource has no single-item route, use getChartOfAccounts()', [], null, 405);
     }
 
     /**
-     * Liefert den paginierten Kontenrahmen.
+     * Liefert den ganzen Kontenrahmen. Die Route ist laut Spec nicht
+     * paginiert, Query-Parameter werden dennoch durchgereicht.
      *
      * @param array<string, mixed> $queryParams
      * @param array<string, mixed> $options

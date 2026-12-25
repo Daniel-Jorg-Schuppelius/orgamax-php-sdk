@@ -36,6 +36,6 @@ class OrderList extends ListResponseAbstract {
      * @return array<int, Order>
      */
     public function getValues(): array {
-        return $this->data?->getValues() ?? [];
+        return $this->getData()?->getValues() ?? [];
     }
 }

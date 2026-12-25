@@ -14,6 +14,7 @@ namespace Orgamax\Entities\Todos;
 
 use APIToolkit\Contracts\Abstracts\NamedEntity;
 use Orgamax\Enums\TodoRelationType;
+use Orgamax\Traits\KeepsRawEnumValues;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -21,6 +22,8 @@ use Psr\Log\LoggerInterface;
  * PUT /todo/{id}/link bzw. /unlink): {id, type}.
  */
 class TodoRelation extends NamedEntity {
+    use KeepsRawEnumValues;
+
     protected ?int $id;
 
     protected ?TodoRelationType $type;

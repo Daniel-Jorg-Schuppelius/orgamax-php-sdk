@@ -17,8 +17,11 @@ use APIToolkit\Contracts\Interfaces\NamedEntityInterface;
 use APIToolkit\Entities\ID;
 use APIToolkit\Exceptions\NotAllowedException;
 use Orgamax\Entities\Settings\ArticleSetting;
+use Orgamax\Traits\WritesResources;
 
 class ArticleSettingsEndpoint extends EndpointAbstract {
+    use WritesResources;
+
     protected string $endpoint = 'setting/article';
 
     public function get(?ID $id = null): ?NamedEntityInterface {
@@ -32,19 +35,17 @@ class ArticleSettingsEndpoint extends EndpointAbstract {
     public function create(ArticleSetting $data): ?ArticleSetting {
         self::logDebug('Creating article setting', ['endpoint' => $this->endpoint]);
 
-        return self::logInfoWithTimer(function () use ($data): ?ArticleSetting {
-            $response = parent::postContents($data->toArray(), [], null, 200);
-            if (empty($response) || $response === '[]') {
-                return null;
-            }
+        return self::logInfoWithTimer(
+            fn (): ?ArticleSetting => self::answerOrNull(
+                ArticleSetting::class,
+                parent::postContents($data->toArray(), [], null, self::anySuccess()),
+                static function (array $answer): ?array {
+                    $item = array_is_list($answer) ? ($answer[0] ?? null) : $answer;
 
-            $decoded = json_decode($response, true);
-            if (!is_array($decoded)) {
-                return null;
-            }
-            $item = array_is_list($decoded) ? ($decoded[0] ?? null) : $decoded;
-
-            return is_array($item) ? ArticleSetting::fromArray($item, self::$logger) : null;
-        }, 'Article setting created');
+                    return is_array($item) ? $item : null;
+                }
+            ),
+            'Article setting created'
+        );
     }
 }

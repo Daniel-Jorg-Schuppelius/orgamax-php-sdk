@@ -15,12 +15,15 @@ namespace Orgamax\Entities\Settings;
 use APIToolkit\Contracts\Abstracts\NamedEntity;
 use Orgamax\Entities\Common\Address;
 use Orgamax\Enums\SalesTaxFrequency;
+use Orgamax\Traits\KeepsRawEnumValues;
 use Psr\Log\LoggerInterface;
 
 /**
  * Mandanten-Einstellungen (GET /setting/account, nur lesend).
  */
 class AccountSetting extends NamedEntity {
+    use KeepsRawEnumValues;
+
     protected ?string $accountEmail;
 
     protected ?string $bankAccountBic;
@@ -54,6 +57,8 @@ class AccountSetting extends NamedEntity {
     protected ?string $senderEmailName;
 
     protected ?string $taxNumber;
+
+    protected ?string $wIdNr;
 
     /**
      * @param array<string, mixed>|object|null $data
@@ -128,5 +133,10 @@ class AccountSetting extends NamedEntity {
 
     public function getTaxNumber(): ?string {
         return $this->taxNumber ?? null;
+    }
+
+    /** Wirtschafts-Identifikationsnummer. */
+    public function getWIdNr(): ?string {
+        return $this->wIdNr ?? null;
     }
 }

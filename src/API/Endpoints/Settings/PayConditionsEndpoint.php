@@ -17,8 +17,11 @@ use APIToolkit\Entities\ID;
 use InvalidArgumentException;
 use Orgamax\Contracts\Interfaces\API\SearchableEndpointInterface;
 use Orgamax\Entities\Settings\{PayCondition, PayConditionList, PayConditionResponse, PayConditions};
+use Orgamax\Traits\WritesResources;
 
 class PayConditionsEndpoint extends EndpointAbstract implements SearchableEndpointInterface {
+    use WritesResources;
+
     protected string $endpoint = 'setting/payCondition';
 
     /**
@@ -31,14 +34,10 @@ class PayConditionsEndpoint extends EndpointAbstract implements SearchableEndpoi
         }
         self::logDebug('Creating pay condition', ['endpoint' => $this->endpoint]);
 
-        return self::logInfoWithTimer(function () use ($data): ?PayConditions {
-            $response = parent::postContents($data->toArray(), [], "{$this->getEndpointUrl()}/", 200);
-            if (empty($response) || $response === '[]') {
-                return null;
-            }
-
-            return PayConditions::fromJson($response, self::$logger);
-        }, 'PayCondition created');
+        return self::logInfoWithTimer(
+            fn (): ?PayConditions => self::answerOrNull(PayConditions::class, parent::postContents($data->toArray(), [], "{$this->getEndpointUrl()}/", self::anySuccess())),
+            'PayCondition created'
+        );
     }
 
     public function get(?ID $id = null): ?PayCondition {
@@ -48,7 +47,7 @@ class PayConditionsEndpoint extends EndpointAbstract implements SearchableEndpoi
         self::logDebug('Fetching pay condition', ['id' => $id->toString()]);
 
         return self::logDebugWithTimer(function () use ($id): ?PayCondition {
-            $response = parent::getContents([], [], "{$this->getEndpointUrl()}/{$id->toString()}");
+            $response = parent::getContents([], [], "{$this->getEndpointUrl()}/{$this->pathSegment($id->toString())}");
             if (empty($response) || $response === '[]') {
                 return null;
             }
@@ -73,8 +72,10 @@ class PayConditionsEndpoint extends EndpointAbstract implements SearchableEndpoi
     /**
      * PUT /setting/payCondition/ — die id steht NICHT im Pfad, sondern im
      * Body; die Antwort ist die aktuelle Liste aller Zahlungsbedingungen.
+     *
+     * @param array<string, mixed> $overrides Felder, die unverändert in den Body gehen — auch null oder '', um ein Feld zu leeren
      */
-    public function update(PayCondition $data): ?PayConditions {
+    public function update(PayCondition $data, array $overrides = []): ?PayConditions {
         if (is_null($data->getId())) {
             self::logErrorAndThrow(InvalidArgumentException::class, 'PayCondition id is required for update (id is sent in the body)');
         }
@@ -83,13 +84,9 @@ class PayConditionsEndpoint extends EndpointAbstract implements SearchableEndpoi
         }
         self::logDebug('Updating pay condition', ['id' => $data->getId()]);
 
-        return self::logInfoWithTimer(function () use ($data): ?PayConditions {
-            $response = parent::putContents($data->toArray(), [], "{$this->getEndpointUrl()}/", 200);
-            if (empty($response) || $response === '[]') {
-                return null;
-            }
-
-            return PayConditions::fromJson($response, self::$logger);
-        }, "PayCondition updated (ID: {$data->getId()})");
+        return self::logInfoWithTimer(
+            fn (): ?PayConditions => self::answerOrNull(PayConditions::class, parent::putContents(array_merge($data->toArray(), $overrides), [], "{$this->getEndpointUrl()}/", self::anySuccess())),
+            "PayCondition updated (ID: {$data->getId()})"
+        );
     }
 }

@@ -28,7 +28,7 @@ class OffersEndpoint extends DocumentEndpointAbstract implements SearchableEndpo
         self::logDebug('Fetching offer', ['id' => $id->toString()]);
 
         return self::logDebugWithTimer(function () use ($id): ?Offer {
-            $response = parent::getContents([], [], "{$this->getEndpointUrl()}/{$id->toString()}");
+            $response = parent::getContents([], [], "{$this->getEndpointUrl()}/{$this->pathSegment($id->toString())}");
             if (empty($response) || $response === '[]') {
                 return null;
             }
@@ -48,7 +48,7 @@ class OffersEndpoint extends DocumentEndpointAbstract implements SearchableEndpo
         self::logDebug('Creating offer', ['endpoint' => $this->endpoint]);
 
         return self::logInfoWithTimer(
-            fn (): ?Offer => $this->offerFrom(parent::postContents($data->toArray(), [], "{$this->getEndpointUrl()}/", [200, 201])),
+            fn (): ?Offer => $this->offerFrom(parent::postContents($data->toWriteArray(), [], "{$this->getEndpointUrl()}/", self::anySuccess())),
             'Offer created'
         );
     }
@@ -56,12 +56,14 @@ class OffersEndpoint extends DocumentEndpointAbstract implements SearchableEndpo
     /**
      * Ändert ein Angebot (PUT /offer/{id}). Gesendete Positionen ersetzen die
      * ganze Liste; ein schon fakturiertes Angebot lehnt orgaMAX ab (LOCKED).
+     *
+     * @param array<string, mixed> $overrides Felder, die unverändert in den Body gehen — auch null oder '', um ein Feld zu leeren
      */
-    public function update(ID $id, Offer $data): ?Offer {
+    public function update(ID $id, Offer $data, array $overrides = []): ?Offer {
         self::logDebug('Updating offer', ['id' => $id->toString()]);
 
         return self::logInfoWithTimer(
-            fn (): ?Offer => $this->offerFrom(parent::putContents($data->toArray(), [], "{$this->getEndpointUrl()}/{$id->toString()}", 200)),
+            fn (): ?Offer => $this->offerFrom(parent::putContents(array_merge($data->toWriteArray(), $overrides), [], "{$this->getEndpointUrl()}/{$this->pathSegment($id->toString())}", self::anySuccess())),
             "Offer updated (ID: {$id->toString()})"
         );
     }
@@ -79,13 +81,12 @@ class OffersEndpoint extends DocumentEndpointAbstract implements SearchableEndpo
         }, 'Offers search completed');
     }
 
-    /** Die Spec nennt als Antwort das Angebot selbst; die übrigen Routen liefern es im {meta, data}-Envelope. */
+    /** Das Antwortschema OfferData führt data als Liste; gelesen werden auch der übliche Envelope und das Angebot ohne Envelope. */
     private function offerFrom(string $response): ?Offer {
-        $decoded = json_decode($response, true);
-        if (!is_array($decoded) || $decoded === []) {
-            return null;
-        }
+        return self::answerOrNull(OfferResponse::class, $response, static function (array $answer): array {
+            $offer = array_key_exists('data', $answer) ? $answer['data'] : $answer;
 
-        return (new OfferResponse(array_key_exists('data', $decoded) ? $decoded : ['data' => $decoded], self::$logger))->getData();
+            return ['data' => is_array($offer) && array_is_list($offer) ? ($offer[0] ?? null) : $offer];
+        })?->getData();
     }
 }

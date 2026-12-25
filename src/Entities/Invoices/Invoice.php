@@ -19,6 +19,7 @@ use DateTimeImmutable;
 use Orgamax\Entities\Common\{CustomerData, Positions};
 use Orgamax\Entities\Settings\PayCondition;
 use Orgamax\Enums\{InvoiceState, InvoiceType, PriceKind};
+use Orgamax\Traits\KeepsRawEnumValues;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -26,6 +27,7 @@ use Psr\Log\LoggerInterface;
  * (InvoiceListData) der API.
  */
 class Invoice extends NamedEntity {
+    use KeepsRawEnumValues;
     use MoneyAccessorTrait;
 
     protected ?int $id;

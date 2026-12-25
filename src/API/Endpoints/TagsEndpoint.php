@@ -22,6 +22,8 @@ use Orgamax\Entities\Tags\TagList;
 class TagsEndpoint extends PagedEndpointAbstract implements SearchableEndpointInterface {
     protected string $endpoint = 'tags';
 
+    protected const PAGINATED = false;
+
     public function get(?ID $id = null): ?NamedEntityInterface {
         self::logErrorAndThrow(NotAllowedException::class, 'The tags resource has no single-item route, use search()', [], null, 405);
     }

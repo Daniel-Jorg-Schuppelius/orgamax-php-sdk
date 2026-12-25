@@ -17,6 +17,7 @@ use APIToolkit\Traits\MoneyAccessorTrait;
 use CommonToolkit\ValueObjects\Money;
 use DateTime;
 use Orgamax\Enums\CalculationBase;
+use Orgamax\Traits\{BuildsWriteBody, KeepsRawEnumValues};
 use Psr\Log\LoggerInterface;
 
 /**
@@ -25,6 +26,8 @@ use Psr\Log\LoggerInterface;
  * title, unit und number sind beim Anlegen Pflicht.
  */
 class Article extends NamedEntity {
+    use BuildsWriteBody;
+    use KeepsRawEnumValues;
     use MoneyAccessorTrait;
 
     protected ?int $id;
@@ -100,6 +103,10 @@ class Article extends NamedEntity {
      */
     public function __construct($data = null, ?LoggerInterface $logger = null) {
         parent::__construct($data, $logger);
+    }
+
+    protected static function readOnlyFields(): array {
+        return ['id', 'availableStockAmount', 'totalSales', 'createdAt', 'updatedAt'];
     }
 
     public function isValid(): bool {

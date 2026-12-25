@@ -36,6 +36,6 @@ class UserList extends ListResponseAbstract {
      * @return array<int, User>
      */
     public function getValues(): array {
-        return $this->data?->getValues() ?? [];
+        return $this->getData()?->getValues() ?? [];
     }
 }

@@ -17,6 +17,7 @@ use APIToolkit\Traits\MoneyAccessorTrait;
 use CommonToolkit\ValueObjects\Money;
 use DateTimeImmutable;
 use Orgamax\Enums\PaymentType;
+use Orgamax\Traits\KeepsRawEnumValues;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -25,6 +26,7 @@ use Psr\Log\LoggerInterface;
  * mit einem Typ-Fehler.
  */
 class InvoicePayment extends NamedEntity {
+    use KeepsRawEnumValues;
     use MoneyAccessorTrait;
 
     protected ?int $id;
@@ -42,8 +44,29 @@ class InvoicePayment extends NamedEntity {
         parent::__construct($data, $logger);
     }
 
-    public function isValid(): bool {
-        return parent::isValid() && isset($this->amount) && isset($this->type) && isset($this->date);
+    /**
+     * amount, type und date sind Pflicht: ein Betrag über null, ein bekannter
+     * Typ und ein Kalendertag im Format Y-m-d.
+     */
+    public function getValidationErrors(): array {
+        $errors = parent::getValidationErrors();
+
+        $amount = $this->amount ?? null;
+        if ($amount === null || !is_finite($amount) || $amount <= 0) {
+            $errors['amount'] = 'amount must be greater than 0';
+        }
+
+        if (!isset($this->type)) {
+            $errors['type'] = 'type must be one of ' . implode(', ', array_column(PaymentType::cases(), 'value'));
+        }
+
+        $date = $this->date ?? '';
+        $day = DateTimeImmutable::createFromFormat('!Y-m-d', $date);
+        if ($day === false || $day->format('Y-m-d') !== $date) {
+            $errors['date'] = 'date must be a calendar day (Y-m-d)';
+        }
+
+        return $errors;
     }
 
     public function getId(): ?int {

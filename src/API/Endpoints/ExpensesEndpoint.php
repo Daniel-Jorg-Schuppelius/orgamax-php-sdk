@@ -26,11 +26,7 @@ class ExpensesEndpoint extends PagedEndpointAbstract implements SearchableEndpoi
         self::logDebug('Creating expense', ['endpoint' => $this->endpoint]);
 
         return self::logInfoWithTimer(
-            fn () => ResourceResponse::fromJson(
-                // Die API antwortet hier mit 200 statt 201.
-                parent::postContents($data->toArray(), [], "{$this->getEndpointUrl()}/", 200),
-                self::$logger
-            ),
+            fn () => self::answer(ResourceResponse::class, parent::postContents($data->toWriteArray(), [], "{$this->getEndpointUrl()}/", self::anySuccess())),
             'Expense created'
         );
     }
@@ -42,7 +38,7 @@ class ExpensesEndpoint extends PagedEndpointAbstract implements SearchableEndpoi
         self::logDebug('Fetching expense', ['id' => $id->toString()]);
 
         return self::logDebugWithTimer(function () use ($id): ?Expense {
-            $response = parent::getContents([], [], "{$this->getEndpointUrl()}/{$id->toString()}");
+            $response = parent::getContents([], [], "{$this->getEndpointUrl()}/{$this->pathSegment($id->toString())}");
             if (empty($response) || $response === '[]') {
                 return null;
             }
@@ -64,12 +60,14 @@ class ExpensesEndpoint extends PagedEndpointAbstract implements SearchableEndpoi
         }, 'Expenses search completed');
     }
 
-    public function update(ID $id, Expense $data): bool {
+    /**
+     * @param array<string, mixed> $overrides Felder, die unverändert in den Body gehen — auch null oder '', um ein Feld zu leeren
+     */
+    public function update(ID $id, Expense $data, array $overrides = []): bool {
         self::logDebug('Updating expense', ['id' => $id->toString()]);
 
-        return self::logInfoWithTimer(function () use ($id, $data): bool {
-            // Die API antwortet hier mit 204 ohne Body.
-            parent::putContents($data->toArray(), [], "{$this->getEndpointUrl()}/{$id->toString()}", 204);
+        return self::logInfoWithTimer(function () use ($id, $data, $overrides): bool {
+            parent::putContents(array_merge($data->toWriteArray(), $overrides), [], "{$this->getEndpointUrl()}/{$this->pathSegment($id->toString())}", self::anySuccess());
 
             return true;
         }, "Expense updated (ID: {$id->toString()})");
@@ -79,7 +77,7 @@ class ExpensesEndpoint extends PagedEndpointAbstract implements SearchableEndpoi
         self::logDebug('Deleting expense', ['id' => $id->toString()]);
 
         return self::logInfoWithTimer(function () use ($id): bool {
-            parent::deleteContents([], "{$this->getEndpointUrl()}/{$id->toString()}", 204);
+            parent::deleteContents([], "{$this->getEndpointUrl()}/{$this->pathSegment($id->toString())}", self::anySuccess());
 
             return true;
         }, "Expense deleted (ID: {$id->toString()})");
@@ -92,7 +90,7 @@ class ExpensesEndpoint extends PagedEndpointAbstract implements SearchableEndpoi
         self::logDebug('Deleting expense receipt', ['id' => $id->toString()]);
 
         return self::logInfoWithTimer(function () use ($id): bool {
-            parent::deleteContents([], "{$this->getEndpointUrl()}/receipt/{$id->toString()}", 204);
+            parent::deleteContents([], "{$this->getEndpointUrl()}/receipt/{$this->pathSegment($id->toString())}", self::anySuccess());
 
             return true;
         }, "Expense receipt deleted (ID: {$id->toString()})");

@@ -32,7 +32,7 @@ abstract class DocumentEndpointAbstract extends PagedEndpointAbstract implements
             fn () => parent::getContents(
                 $queryParams,
                 ['headers' => ['Accept' => 'application/pdf']],
-                "{$this->getEndpointUrl()}/document/{$id->toString()}"
+                "{$this->getEndpointUrl()}/document/{$this->pathSegment($id->toString())}"
             ),
             "Document fetched (ID: {$id->toString()})"
         );

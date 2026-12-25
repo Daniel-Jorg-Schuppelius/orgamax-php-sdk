@@ -22,6 +22,8 @@ use Orgamax\Entities\Users\UserList;
 class UsersEndpoint extends PagedEndpointAbstract implements SearchableEndpointInterface {
     protected string $endpoint = 'user';
 
+    protected const PAGINATED = false;
+
     public function get(?ID $id = null): ?NamedEntityInterface {
         self::logErrorAndThrow(NotAllowedException::class, 'The user resource has no single-item route, use search()', [], null, 405);
     }

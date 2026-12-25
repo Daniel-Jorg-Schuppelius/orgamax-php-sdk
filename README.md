@@ -1,6 +1,6 @@
 # orgaMAX PHP SDK
 
-![PHP Version](https://img.shields.io/badge/PHP-8.2%20%7C%208.3%20%7C%208.4-blue)
+![PHP Version](https://img.shields.io/badge/PHP-8.2%20%7C%208.3%20%7C%208.4%20%7C%208.5%20%7C%208.6-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
 [![PHP Composer](https://github.com/dschuppelius/orgamax-php-sdk/actions/workflows/php.yml/badge.svg)](https://github.com/dschuppelius/orgamax-php-sdk/actions/workflows/php.yml)
 
@@ -14,11 +14,11 @@ Ein modernes PHP-SDK für die [orgaMAX-API](https://api.orgamax.de/openapi/docum
 - **Robuster HTTP-Layer** aus dem Toolkit: Retry mit Backoff und `Retry-After`, Throttling, Statuscode-→-Exception-Mapping, Log-Redaction sensibler Daten
 - **PDF-Belegabruf** für Rechnungen, Angebote, Aufträge und Lieferscheine
 - **Multipart-Datei-Upload** inkl. Belegerkennung (`analyze`)
-- PHPStan Level 8, Laravel Pint, PHPUnit 11 — CI über GitHub Actions (PHP 8.2–8.4)
+- PHPStan Level 8, Laravel Pint, PHPUnit 11 — CI über GitHub Actions (PHP 8.2–8.6)
 
 ## 📋 Voraussetzungen
 
-- PHP >= 8.2 < 8.5
+- PHP 8.2 bis 8.6
 - Composer
 - Ein orgaMAX-Konto mit registrierter Erweiterung (Marketplace → *Eigene Erweiterungen*)
 
@@ -119,6 +119,33 @@ $invoices->addPayment(new ID(74), new InvoicePayment([
 file_put_contents('rechnung.pdf', $invoices->document(new ID(74)));
 ```
 
+Kehrt eine Schreibmethode normal zurück, ist der Vorgang ausgeführt — auch wenn
+sie `null` oder leere Daten liefert, weil die Antwort leer oder nicht lesbar war.
+Nur eine Ausnahme heißt „abgelehnt“ oder „Ausgang offen“
+([Einzelheiten](docs/NOTES.md#ergebnis-von-schreibvorgängen)).
+
+### Angebot anlegen, ändern und Felder leeren
+
+```php
+use APIToolkit\Entities\ID;
+use Orgamax\API\Endpoints\OffersEndpoint;
+use Orgamax\Entities\Offers\Offer;
+
+$offers = new OffersEndpoint($client);
+
+$offer = $offers->create(new Offer([
+    'customerId' => 7,
+    'title' => 'Angebot Bad',
+    'validityDate' => '2027-01-31',
+    'introductionText' => 'vielen Dank für Ihre Anfrage.',
+    'articles' => [['id' => 1, 'amount' => 2, 'discountPercent' => 5]],
+]));
+
+// null in einer Entity heißt „nicht senden“; der letzte Parameter geht unverändert in den Body.
+// Ob orgaMAX ein Feld mit '' oder mit null leert, belegt die Spec nicht (docs/NOTES.md).
+$offers->update(new ID(21), new Offer(['title' => 'Angebot Bad und Küche']), ['conclusionText' => '']);
+```
+
 ### Datei hochladen und analysieren
 
 ```php
@@ -147,13 +174,15 @@ src/
 │   └── …/                          # Articles, Customers, Suppliers, Invoices, Offers, Orders,
 │                                   # DeliveryNotes, Expenses, Files, Todos, Tags, Users,
 │                                   # Bookkeeping, Settings, Auth
-└── Enums/                          # 11 string-backed Enums (States, Kinds, PaymentType …)
+├── Enums/                          # 11 string-backed Enums (States, Kinds, PaymentType …)
+├── Exceptions/                     # TokenRequestException
+└── Traits/                         # Schreib-Bodies, Antworten auf Schreibvorgänge, Rohwerte von Enums
 
 tests/
-├── Contracts/                      # Basisklassen (Offline + Live, von der Suite ausgeschlossen)
+├── API/                            # Tests gegen den echten Client: Statuscodes, Pfade, Paginierung, Token, Log, Spec-Abgleich
+├── Contracts/                      # Basisklassen und Operationsliste (von der Suite ausgeschlossen)
 ├── Endpoints/Offline/              # 18 Offline-Testklassen (CI-Abdeckung, MockApiClient)
-├── Entities/                       # Hydration-/Serialisierungs-Tests
-└── Mocks/MockApiClient.php         # ApiClientInterface-Mock mit Response-Registry
+└── Entities/                       # Hydration-/Serialisierungs-Tests
 ```
 
 ## 🔌 API-Endpunkte
@@ -198,8 +227,8 @@ php tools/check-endpoint-coverage.php   # SDK-Abdeckung gegen die OpenAPI-Spec p
 | Paket | Zweck |
 |---|---|
 | [daniel-jorg-schuppelius/php-api-toolkit](https://github.com/dschuppelius/php-api-toolkit) | ClientAbstract (Guzzle, Retry, Throttling), EndpointAbstract, NamedEntity/NamedValues (Hydration), Exceptions, Auth-Strategien |
-| guzzlehttp/guzzle *(transitiv)* | HTTP-Transport |
-| dschuppelius/php-error-toolkit *(transitiv)* | Logging (PSR-3), ErrorLog-Trait |
+| guzzlehttp/guzzle (^7.10 \|\| ^8.0) | HTTP-Transport |
+| dschuppelius/php-error-toolkit | Logging (PSR-3), ErrorLog-Trait |
 | dschuppelius/php-config-toolkit *(transitiv)* | Config-Loader für Live-Tests |
 
 ## 📄 Lizenz

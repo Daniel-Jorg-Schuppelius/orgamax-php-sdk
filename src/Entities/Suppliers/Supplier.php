@@ -15,6 +15,7 @@ namespace Orgamax\Entities\Suppliers;
 use APIToolkit\Contracts\Abstracts\NamedEntity;
 use DateTime;
 use Orgamax\Entities\Common\{Address, Addresses};
+use Orgamax\Traits\BuildsWriteBody;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -22,6 +23,8 @@ use Psr\Log\LoggerInterface;
  * und SupplierDataList (Listen-Variante: address, countryIso, mainContact).
  */
 class Supplier extends NamedEntity {
+    use BuildsWriteBody;
+
     protected ?int $id;
 
     protected ?string $name;
@@ -85,6 +88,10 @@ class Supplier extends NamedEntity {
      */
     public function __construct($data = null, ?LoggerInterface $logger = null) {
         parent::__construct($data, $logger);
+    }
+
+    protected static function readOnlyFields(): array {
+        return ['id', 'deletedAt'];
     }
 
     public function getId(): ?int {

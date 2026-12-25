@@ -36,6 +36,6 @@ class CustomerList extends ListResponseAbstract {
      * @return array<int, Customer>
      */
     public function getValues(): array {
-        return $this->data?->getValues() ?? [];
+        return $this->getData()?->getValues() ?? [];
     }
 }

@@ -54,10 +54,7 @@ class TodosEndpoint extends PagedEndpointAbstract implements SearchableEndpointI
         }
 
         return self::logInfoWithTimer(
-            fn () => Todos::fromJson(
-                parent::postContents($body, [], "{$this->getEndpointUrl()}/", 200),
-                self::$logger
-            ),
+            fn () => self::answer(Todos::class, parent::postContents($body, [], "{$this->getEndpointUrl()}/", self::anySuccess())),
             'Todo created'
         );
     }
@@ -73,7 +70,7 @@ class TodosEndpoint extends PagedEndpointAbstract implements SearchableEndpointI
         self::logDebug('Fetching todo messages', ['id' => $id->toString()]);
 
         return self::logDebugWithTimer(function () use ($id): ?TodoMessageList {
-            $response = parent::getContents([], [], "{$this->getEndpointUrl()}/{$id->toString()}");
+            $response = parent::getContents([], [], "{$this->getEndpointUrl()}/{$this->pathSegment($id->toString())}");
             if (empty($response) || $response === '[]') {
                 return null;
             }
@@ -99,7 +96,7 @@ class TodosEndpoint extends PagedEndpointAbstract implements SearchableEndpointI
         self::logDebug('Deleting todo', ['id' => $id->toString()]);
 
         return self::logInfoWithTimer(function () use ($id): bool {
-            parent::deleteContents([], "{$this->getEndpointUrl()}/{$id->toString()}", 204);
+            parent::deleteContents([], "{$this->getEndpointUrl()}/{$this->pathSegment($id->toString())}", self::anySuccess());
 
             return true;
         }, "Todo deleted (ID: {$id->toString()})");
@@ -113,7 +110,7 @@ class TodosEndpoint extends PagedEndpointAbstract implements SearchableEndpointI
         self::logDebug('Resetting todo due date', ['id' => $id->toString(), 'dueToDate' => $dueToDate]);
 
         return self::logInfoWithTimer(function () use ($id, $dueToDate): bool {
-            parent::putContents(['dueToDate' => $dueToDate], [], "{$this->getEndpointUrl()}/{$id->toString()}", 200);
+            parent::putContents(['dueToDate' => $dueToDate], [], "{$this->getEndpointUrl()}/{$this->pathSegment($id->toString())}", self::anySuccess());
 
             return true;
         }, "Todo due date reset (ID: {$id->toString()})");
@@ -128,10 +125,7 @@ class TodosEndpoint extends PagedEndpointAbstract implements SearchableEndpointI
         self::logDebug('Creating todo message', ['id' => $id->toString()]);
 
         return self::logInfoWithTimer(
-            fn () => Todos::fromJson(
-                parent::postContents(['message' => $message], [], "{$this->getEndpointUrl()}/{$id->toString()}/message", 200),
-                self::$logger
-            ),
+            fn () => self::answer(Todos::class, parent::postContents(['message' => $message], [], "{$this->getEndpointUrl()}/{$this->pathSegment($id->toString())}/message", self::anySuccess())),
             "Todo message created (Todo-ID: {$id->toString()})"
         );
     }
@@ -144,7 +138,7 @@ class TodosEndpoint extends PagedEndpointAbstract implements SearchableEndpointI
         self::logDebug('Deleting todo message', ['id' => $id->toString()]);
 
         return self::logInfoWithTimer(function () use ($id): bool {
-            parent::postContents([], [], "{$this->getEndpointUrl()}/message/{$id->toString()}", 200);
+            parent::postContents([], [], "{$this->getEndpointUrl()}/message/{$this->pathSegment($id->toString())}", self::anySuccess());
 
             return true;
         }, "Todo message deleted (Message-ID: {$id->toString()})");
@@ -158,7 +152,7 @@ class TodosEndpoint extends PagedEndpointAbstract implements SearchableEndpointI
         self::logDebug('Linking entities to todo', ['id' => $id->toString(), 'count' => $relations->count()]);
 
         return self::logInfoWithTimer(function () use ($id, $relations): bool {
-            parent::putContents($relations->toArray(), [], "{$this->getEndpointUrl()}/{$id->toString()}/link", 200);
+            parent::putContents($relations->toArray(), [], "{$this->getEndpointUrl()}/{$this->pathSegment($id->toString())}/link", self::anySuccess());
 
             return true;
         }, "Todo linked (ID: {$id->toString()})");
@@ -172,7 +166,7 @@ class TodosEndpoint extends PagedEndpointAbstract implements SearchableEndpointI
         self::logDebug('Unlinking entities from todo', ['id' => $id->toString(), 'count' => $relations->count()]);
 
         return self::logInfoWithTimer(function () use ($id, $relations): bool {
-            parent::putContents($relations->toArray(), [], "{$this->getEndpointUrl()}/{$id->toString()}/unlink", 200);
+            parent::putContents($relations->toArray(), [], "{$this->getEndpointUrl()}/{$this->pathSegment($id->toString())}/unlink", self::anySuccess());
 
             return true;
         }, "Todo unlinked (ID: {$id->toString()})");
@@ -185,7 +179,7 @@ class TodosEndpoint extends PagedEndpointAbstract implements SearchableEndpointI
         self::logDebug('Setting todo status', ['id' => $id->toString(), 'status' => $status]);
 
         return self::logInfoWithTimer(function () use ($id, $status): bool {
-            parent::putContents(['status' => $status], [], "{$this->getEndpointUrl()}/{$id->toString()}/status", 200);
+            parent::putContents(['status' => $status], [], "{$this->getEndpointUrl()}/{$this->pathSegment($id->toString())}/status", self::anySuccess());
 
             return true;
         }, "Todo status set (ID: {$id->toString()})");

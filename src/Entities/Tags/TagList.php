@@ -36,6 +36,6 @@ class TagList extends ListResponseAbstract {
      * @return array<int, Tag>
      */
     public function getValues(): array {
-        return $this->data?->getValues() ?? [];
+        return $this->getData()?->getValues() ?? [];
     }
 }

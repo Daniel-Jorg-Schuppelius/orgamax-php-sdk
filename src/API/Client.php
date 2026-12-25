@@ -38,6 +38,9 @@ class Client extends ClientAbstract {
 
     public const BASE_PATH = '/openapi';
 
+    /** ownershipId ist der dritte Teil der Anmeldung, recipients sind Personendaten. */
+    protected const SENSITIVE_PARAMS = [...parent::SENSITIVE_PARAMS, 'ownershipid', 'recipients'];
+
     /**
      * @param HttpClient|null $httpClient Vorkonfigurierter Guzzle-Client — Naht
      *                                    für Tests (MockHandler) und für

@@ -36,6 +36,6 @@ class TodoMessageList extends ListResponseAbstract {
      * @return array<int, TodoMessage>
      */
     public function getValues(): array {
-        return $this->data?->getValues() ?? [];
+        return $this->getData()?->getValues() ?? [];
     }
 }

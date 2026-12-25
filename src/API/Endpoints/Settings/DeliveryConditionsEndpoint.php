@@ -17,8 +17,11 @@ use APIToolkit\Entities\ID;
 use InvalidArgumentException;
 use Orgamax\Contracts\Interfaces\API\SearchableEndpointInterface;
 use Orgamax\Entities\Settings\{DeliveryCondition, DeliveryConditionList, DeliveryConditionResponse};
+use Orgamax\Traits\WritesResources;
 
 class DeliveryConditionsEndpoint extends EndpointAbstract implements SearchableEndpointInterface {
+    use WritesResources;
+
     protected string $endpoint = 'setting/deliveryCondition';
 
     /**
@@ -31,14 +34,10 @@ class DeliveryConditionsEndpoint extends EndpointAbstract implements SearchableE
         }
         self::logDebug('Creating delivery condition', ['endpoint' => $this->endpoint]);
 
-        return self::logInfoWithTimer(function () use ($data): ?DeliveryCondition {
-            $response = parent::postContents($data->toArray(), [], "{$this->getEndpointUrl()}/", 200);
-            if (empty($response) || $response === '[]') {
-                return null;
-            }
-
-            return DeliveryCondition::fromJson($response, self::$logger);
-        }, 'DeliveryCondition created');
+        return self::logInfoWithTimer(
+            fn (): ?DeliveryCondition => self::answerOrNull(DeliveryCondition::class, parent::postContents($data->toWriteArray(), [], "{$this->getEndpointUrl()}/", self::anySuccess())),
+            'DeliveryCondition created'
+        );
     }
 
     public function get(?ID $id = null): ?DeliveryCondition {
@@ -48,7 +47,7 @@ class DeliveryConditionsEndpoint extends EndpointAbstract implements SearchableE
         self::logDebug('Fetching delivery condition', ['id' => $id->toString()]);
 
         return self::logDebugWithTimer(function () use ($id): ?DeliveryCondition {
-            $response = parent::getContents([], [], "{$this->getEndpointUrl()}/{$id->toString()}");
+            $response = parent::getContents([], [], "{$this->getEndpointUrl()}/{$this->pathSegment($id->toString())}");
             if (empty($response) || $response === '[]') {
                 return null;
             }
@@ -72,15 +71,17 @@ class DeliveryConditionsEndpoint extends EndpointAbstract implements SearchableE
 
     /**
      * PUT /setting/deliveryCondition/{id} — antwortet mit 204 (no content).
+     *
+     * @param array<string, mixed> $overrides Felder, die unverändert in den Body gehen — auch null oder '', um ein Feld zu leeren
      */
-    public function update(ID $id, DeliveryCondition $data): bool {
+    public function update(ID $id, DeliveryCondition $data, array $overrides = []): bool {
         if (!$data->isValid()) {
             self::logErrorAndThrow(InvalidArgumentException::class, 'DeliveryCondition data is not valid: name is required');
         }
         self::logDebug('Updating delivery condition', ['id' => $id->toString()]);
 
-        return self::logInfoWithTimer(function () use ($id, $data): bool {
-            parent::putContents($data->toArray(), [], "{$this->getEndpointUrl()}/{$id->toString()}", 204);
+        return self::logInfoWithTimer(function () use ($id, $data, $overrides): bool {
+            parent::putContents(array_merge($data->toWriteArray(), $overrides), [], "{$this->getEndpointUrl()}/{$this->pathSegment($id->toString())}", self::anySuccess());
 
             return true;
         }, "DeliveryCondition updated (ID: {$id->toString()})");

@@ -28,7 +28,7 @@ class InvoicesEndpoint extends DocumentEndpointAbstract implements SearchableEnd
         self::logDebug('Fetching invoice', ['id' => $id->toString()]);
 
         return self::logDebugWithTimer(function () use ($id): ?Invoice {
-            $response = parent::getContents([], [], "{$this->getEndpointUrl()}/{$id->toString()}");
+            $response = parent::getContents([], [], "{$this->getEndpointUrl()}/{$this->pathSegment($id->toString())}");
             if (empty($response) || $response === '[]') {
                 return null;
             }
@@ -53,34 +53,39 @@ class InvoicesEndpoint extends DocumentEndpointAbstract implements SearchableEnd
     /**
      * Erfasst eine Zahlung zur Rechnung; die API antwortet mit allen
      * Zahlungen der Rechnung als nacktem JSON-Array.
+     *
+     * @return InvoicePayments|null null: Zahlung gebucht, aber die Antwort war leer oder nicht lesbar
      */
     public function addPayment(ID $id, InvoicePayment $payment): ?InvoicePayments {
         if (!$payment->isValid()) {
-            self::logErrorAndThrow(InvalidArgumentException::class, 'Invoice payment is not valid: amount, type and date are required');
+            self::logErrorAndThrow(InvalidArgumentException::class, 'Invoice payment is not valid: ' . implode('; ', $payment->getValidationErrors()));
         }
         self::logDebug('Adding payment to invoice', ['id' => $id->toString()]);
 
-        return self::logInfoWithTimer(function () use ($id, $payment): ?InvoicePayments {
-            $response = parent::postContents($payment->toArray(), [], "{$this->getEndpointUrl()}/{$id->toString()}/payment", 200);
-            if (empty($response) || $response === '[]') {
-                return null;
-            }
-
-            return InvoicePayments::fromJson($response, self::$logger);
-        }, "Invoice payment added (ID: {$id->toString()})");
+        return self::logInfoWithTimer(
+            fn (): ?InvoicePayments => self::answerOrNull(
+                InvoicePayments::class,
+                parent::postContents($payment->toArray(), [], "{$this->getEndpointUrl()}/{$this->pathSegment($id->toString())}/payment", self::anySuccess())
+            ),
+            "Invoice payment added (ID: {$id->toString()})"
+        );
     }
 
     /**
-     * Sperrt und finalisiert die Rechnung (kein Request-Body).
+     * Sperrt und finalisiert die Rechnung (kein Request-Body). Laut Spec nicht
+     * umkehrbar, deshalb wiederholt der Client den Aufruf nicht von selbst.
+     *
+     * @return InvoiceLockInfo|null null: gesperrt, aber die Antwort war leer oder nicht lesbar —
+     *                              Nummer und Zustand liefert dann get()
      */
     public function lock(ID $id): ?InvoiceLockInfo {
         self::logDebug('Locking invoice', ['id' => $id->toString()]);
 
         return self::logInfoWithTimer(
-            fn (): ?InvoiceLockInfo => InvoiceLockResponse::fromJson(
-                parent::putContents([], [], "{$this->getEndpointUrl()}/{$id->toString()}/lock", 200),
-                self::$logger
-            )->getData(),
+            fn (): ?InvoiceLockInfo => self::answerOrNull(
+                InvoiceLockResponse::class,
+                parent::putContents([], ['idempotent' => false], "{$this->getEndpointUrl()}/{$this->pathSegment($id->toString())}/lock", self::anySuccess())
+            )?->getData(),
             "Invoice locked (ID: {$id->toString()})"
         );
     }
@@ -91,7 +96,7 @@ class InvoicesEndpoint extends DocumentEndpointAbstract implements SearchableEnd
      * @param array<int, string> $recipients
      */
     public function send(ID $id, array $recipients, string $subject, ?string $attachmentName = null): bool {
-        self::logDebug('Sending invoice', ['id' => $id->toString(), 'recipients' => $recipients]);
+        self::logDebug('Sending invoice', ['id' => $id->toString(), 'recipients' => count($recipients)]);
 
         $data = [
             'recipients' => $recipients,
@@ -102,7 +107,7 @@ class InvoicesEndpoint extends DocumentEndpointAbstract implements SearchableEnd
         }
 
         return self::logInfoWithTimer(function () use ($id, $data): bool {
-            parent::postContents($data, [], "{$this->getEndpointUrl()}/{$id->toString()}/send", 200);
+            parent::postContents($data, [], "{$this->getEndpointUrl()}/{$this->pathSegment($id->toString())}/send", self::anySuccess());
 
             return true;
         }, "Invoice sent (ID: {$id->toString()})");
@@ -121,7 +126,7 @@ class InvoicesEndpoint extends DocumentEndpointAbstract implements SearchableEnd
             fn (): string => parent::getContents(
                 [],
                 ['headers' => ['Accept' => 'application/pdf']],
-                "{$this->getEndpointUrl()}/{$id->toString()}/download"
+                "{$this->getEndpointUrl()}/{$this->pathSegment($id->toString())}/download"
             ),
             "Invoice downloaded (ID: {$id->toString()})"
         );

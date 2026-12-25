@@ -37,6 +37,6 @@ class DeliveryConditionList extends ListResponseAbstract {
      * @return array<int, DeliveryCondition>
      */
     public function getValues(): array {
-        return $this->deliveryConditionData?->getValues() ?? [];
+        return $this->getData()?->getValues() ?? [];
     }
 }
