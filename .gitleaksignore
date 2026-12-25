@@ -1,0 +1,7 @@
+# Beispiel-JWTs (2020 abgelaufen) aus der veroeffentlichten OpenAPI-Beschreibung des Herstellers.
+5026524988f4c551cd8e419724fda23fffc6a4df:docs/OpenAPI/orgamax-openapi.json:jwt:10146
+5026524988f4c551cd8e419724fda23fffc6a4df:docs/OpenAPI/orgamax-openapi.json:jwt:10341
+a38d6acbdd39a35b82992585033441e3e6867d8b:docs/OpenAPI/orgamax-openapi.json:jwt:5795
+a38d6acbdd39a35b82992585033441e3e6867d8b:docs/OpenAPI/orgamax-openapi.json:jwt:5990
+# Platzhalter-Token im Offline-Test, kein gueltiges JWT.
+a38d6acbdd39a35b82992585033441e3e6867d8b:tests/Endpoints/Offline/AuthEndpointOfflineTest.php:generic-api-key:30
